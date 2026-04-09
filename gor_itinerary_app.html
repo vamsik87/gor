@@ -1,0 +1,340 @@
+]<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Great Ocean Road</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f9f8f5;
+    --surface: #ffffff;
+    --border: #e5e3dc;
+    --text: #1a1a18;
+    --muted: #6b6a65;
+    --fri: #534AB7; --fri-bg: #EEEDFE; --fri-text: #3C3489;
+    --sat: #0F6E56; --sat-bg: #E1F5EE; --sat-text: #085041;
+    --sun: #BA7517; --sun-bg: #FAEEDA; --sun-text: #633806;
+    --tag-bg: #f0efe9;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem; height: 56px; }
+  .nav-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 20px; border: none; background: none; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+  .nav-tab.active { background: var(--text); color: #fff; }
+  .nav-tab:hover:not(.active) { background: var(--tag-bg); color: var(--text); }
+
+  /* HERO */
+  .hero { padding: 2.5rem 1.5rem 1.5rem; max-width: 680px; margin: 0 auto; }
+  .hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .hero p { font-size: 15px; color: var(--muted); margin-bottom: 1rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+
+  /* PAGES */
+  .page { display: none; max-width: 680px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  .page.active { display: block; }
+
+  /* DAY SECTION */
+  .day-header { display: flex; align-items: center; gap: 10px; margin: 2rem 0 1.25rem; }
+  .day-pill { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .day-info h2 { font-size: 17px; font-weight: 600; }
+  .day-info p { font-size: 13px; color: var(--muted); margin-top: 1px; }
+
+  /* STOPS */
+  .stop { display: flex; gap: 0; margin-bottom: 0; }
+  .timeline { display: flex; flex-direction: column; align-items: center; width: 52px; min-width: 52px; }
+  .ttime { font-size: 11px; font-weight: 600; color: var(--muted); width: 100%; text-align: right; padding-right: 10px; padding-top: 2px; line-height: 1; white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--muted); flex-shrink: 0; margin-top: 1px; }
+  .line { width: 2px; flex: 1; min-height: 24px; margin: 4px 0; background: var(--border); }
+  .stop:last-child .line { display: none; }
+  .stop-card { margin-left: 14px; flex: 1; padding-bottom: 20px; }
+  .stop-card.clickable { cursor: pointer; }
+  .stop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .stop-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .expand-icon { font-size: 16px; color: var(--muted); flex-shrink: 0; margin-top: 1px; transition: transform 0.2s; }
+  .stop-card.open .expand-icon { transform: rotate(180deg); }
+  .stop-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 6px; display: none; }
+  .stop-card.open .stop-desc { display: block; }
+  .stop-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; display: none; }
+  .stop-card.open .stop-tags { display: flex; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--tag-bg); color: var(--muted); }
+  .stop-card.drive .stop-name { font-size: 13px; font-weight: 500; color: var(--muted); font-style: italic; }
+  .accom-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: #FEF3C7; color: #92400E; margin-top: 6px; }
+  .dir-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; text-decoration: none; color: inherit; transition: border-color 0.15s, box-shadow 0.15s; }
+  .dir-btn:hover { border-color: #aaa; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .dir-btn .dir-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .dir-btn .dir-info { flex: 1; text-align: left; }
+  .dir-btn .dir-info strong { font-size: 14px; font-weight: 600; display: block; }
+  .dir-btn .dir-info span { font-size: 12px; color: var(--muted); }
+  .dir-btn .dir-arrow { color: var(--muted); font-size: 16px; }
+  .dir-grid { display: flex; flex-direction: column; gap: 10px; }
+  .map-day-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1.5rem; margin-bottom: 0.5rem; padding-left: 2px; }
+
+  /* MAP PAGE */
+  .map-list { display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; }
+  .map-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: border-color 0.15s; text-decoration: none; color: inherit; }
+  .map-card:hover { border-color: #aaa; }
+  .map-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .map-info { flex: 1; }
+  .map-info strong { font-size: 14px; font-weight: 600; display: block; }
+  .map-info span { font-size: 12px; color: var(--muted); }
+  .map-arrow { color: var(--muted); font-size: 16px; }
+
+  /* TIPS PAGE */
+  .tips-grid { display: grid; gap: 12px; margin-top: 1rem; }
+  .tip-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .tip-icon { font-size: 20px; margin-bottom: 8px; }
+  .tip-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .tip-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* RESPONSIVE */
+  @media (max-width: 500px) {
+    nav { padding: 0 1rem; }
+    .hero, .page { padding-left: 1rem; padding-right: 1rem; }
+    .hero h1 { font-size: 24px; }
+    .nav-tab { padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title">🌊 Great Ocean Road</span>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('itinerary')">Itinerary</button>
+    <button class="nav-tab" onclick="showPage('map')">Map</button>
+    <button class="nav-tab" onclick="showPage('tips')">Tips</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Great Ocean Road</h1>
+  <p>Clayton South → Armstrong Creek → Port Campbell → Home</p>
+  <div class="chips">
+    <span class="chip">3 days</span>
+    <span class="chip">~450 km total</span>
+    <span class="chip">Relaxed pace</span>
+    <span class="chip">Wildlife + history</span>
+  </div>
+</div>
+
+<!-- ITINERARY PAGE -->
+<div id="page-itinerary" class="page active">
+
+  <!-- FRIDAY -->
+  <div class="day-header">
+    <span class="day-pill" style="background:var(--fri-bg);color:var(--fri-text);">Friday</span>
+    <div class="day-info">
+      <h2>Transit &amp; settle in</h2>
+      <p>Clayton South → Geelong → Armstrong Creek</p>
+    </div>
+  </div>
+  <div id="stops-fri"></div>
+
+  <!-- SATURDAY -->
+  <div class="day-header">
+    <span class="day-pill" style="background:var(--sat-bg);color:var(--sat-text);">Saturday</span>
+    <div class="day-info">
+      <h2>The coastal drive</h2>
+      <p>Armstrong Creek → Torquay → Lorne → Apollo Bay → Port Campbell</p>
+    </div>
+  </div>
+  <div id="stops-sat"></div>
+
+  <!-- SUNDAY -->
+  <div class="day-header">
+    <span class="day-pill" style="background:var(--sun-bg);color:var(--sun-text);">Sunday</span>
+    <div class="day-info">
+      <h2>The Apostles &amp; Otways return</h2>
+      <p>Port Campbell → 12 Apostles → Otway Fly → Forrest → Colac → Home</p>
+    </div>
+  </div>
+  <div id="stops-sun"></div>
+
+</div>
+
+<!-- MAP PAGE -->
+<div id="page-map" class="page">
+  <div style="margin-top:1.5rem;">
+    <h2 style="font-size:17px;font-weight:600;">All stops</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">Tap any stop to open in Google Maps.</p>
+  </div>
+  <div class="map-list" id="map-list"></div>
+</div>
+
+<!-- TIPS PAGE -->
+<div id="page-tips" class="page">
+  <div style="margin-top:1.5rem;">
+    <h2 style="font-size:17px;font-weight:600;">Practical tips</h2>
+  </div>
+  <div class="tips-grid" id="tips-grid"></div>
+</div>
+
+<script>
+const DAYS = {
+  fri: { color: '#534AB7', bg: '#EEEDFE' },
+  sat: { color: '#0F6E56', bg: '#E1F5EE' },
+  sun: { color: '#BA7517', bg: '#FAEEDA' },
+};
+
+const stops = {
+  fri: [
+    { time: '5:30 pm', name: 'Depart Clayton South', desc: 'Head out via M1/West Gate. Expect peak traffic — allow 90 min to Geelong.', tags: [], drive: false, maps: 'Clayton+South+VIC+3169' },
+    { time: '7:00 pm', name: 'Geelong Waterfront', desc: 'Park at Eastern Beach and walk the Bollard Trail along Corio Bay. Over 100 painted bollards, the old pier, and Art Deco pool — atmospheric at dusk.', tags: ['Scenic', 'History', '30–45 min'], drive: false, maps: 'Eastern+Beach+Reserve+Geelong+VIC' },
+    { time: '8:00 pm', name: 'Dinner — Little Malop St, Geelong', desc: "The city's best dining strip with laneway bars and casual restaurants. Alternatively, Schnitz or Bella's Italian near Armstrong Creek if you'd rather head straight to the house.", tags: ['~1 hour', 'Dining'], drive: false, maps: 'Little+Malop+Street+Geelong+VIC' },
+    { time: '9:15 pm', name: 'Check in — Armstrong Creek', desc: '10 min from Geelong CBD. Get an early night — big day tomorrow.', tags: ['🏨 Accommodation'], drive: false, maps: 'Armstrong+Creek+VIC+3217' },
+  ],
+  sat: [
+    { time: '8:00 am', name: 'Depart Armstrong Creek', desc: 'Early start is key — you want the coast to yourselves before day-trippers arrive.', tags: [], drive: true, maps: 'Armstrong+Creek+VIC+3217' },
+    { time: '8:40 am', name: 'Bells Beach, Torquay', desc: "Pull into the clifftop carpark for sweeping views of the point break. Even without swell, the setting is dramatic. Don't miss the Rip Curl Pro history boards.", tags: ['Scenic', '20 min'], drive: false, maps: 'Bells+Beach+Torquay+VIC' },
+    { time: '9:30 am', name: 'Memorial Arch, Eastern View', desc: 'The gateway to the GOR. Built by 3,000 WWI returned soldiers between 1919–1932. A genuine heritage moment and great photo stop.', tags: ['History', '15 min'], drive: false, maps: 'Memorial+Arch+Great+Ocean+Road+VIC' },
+    { time: '10:00 am', name: 'Split Point Lighthouse, Aireys Inlet', desc: 'Historic navigation beacon with guided tours and clifftop walking tracks. Great ocean views — you might recognise it from "Round the Twist".', tags: ['History', 'Views', '45 min'], drive: false, maps: 'Split+Point+Lighthouse+Aireys+Inlet+VIC' },
+    { time: '11:30 am', name: 'Lorne — coffee & refuel', desc: "Prettiest town on the route. Grab coffee and a bite on the main strip. This is also the last good fuel stop before Apollo Bay — fill up here.", tags: ['30–45 min', 'Fuel stop'], drive: false, maps: 'Lorne+VIC+3232' },
+    { time: '12:30 pm', name: 'Kennett River — wild koalas', desc: 'Park at the Grey River Road junction and look up into the manna gums — koalas are almost guaranteed. King Parrots and Crimson Rosellas also visit for hand-feeding.', tags: ['Wildlife', '30–40 min'], drive: false, maps: 'Kennett+River+VIC' },
+    { time: '2:00 pm', name: 'Apollo Bay — lunch', desc: 'Laid-back fishing town and gateway to the Otways. Grab lunch on the foreshore and watch the boats. This is where the road turns inland.', tags: ['45 min', 'Dining'], drive: false, maps: 'Apollo+Bay+VIC+3233' },
+    { time: '3:30 pm', name: 'Cape Otway Lightstation', desc: "Mainland Australia's oldest lighthouse (1848), on sheer cliffs where Bass Strait meets the Southern Ocean. The history is extraordinary — these waters were genuinely deadly. Includes the telegraph station and radar bunker.", tags: ['History', 'Wildlife', '60–75 min'], drive: false, maps: 'Cape+Otway+Lightstation+VIC' },
+    { time: '6:00 pm', name: 'Arrive Port Campbell', desc: 'Small cliff-edge town with a handful of good restaurants. Get to bed early — you want to be at the Apostles by 8 am.', tags: ['🏨 Accommodation'], drive: false, maps: 'Port+Campbell+VIC+3269' },
+  ],
+  sun: [
+    { time: '8:00 am', name: 'Twelve Apostles', desc: 'The light is best early and tour buses haven\'t arrived yet. Walk all the boardwalk viewpoints — the stacks look completely different from each angle. These are actively eroding; they won\'t always look like this.', tags: ['Iconic', '45–60 min'], drive: false, maps: 'Twelve+Apostles+VIC' },
+    { time: '9:15 am', name: 'Gibson Steps', desc: '89 steps down to the beach for a sea-level view of the cliffs. Check conditions before descending — skip if seas are big. The scale from below is humbling.', tags: ['Scenic', '30 min', 'Tide dependent'], drive: false, maps: 'Gibson+Steps+VIC' },
+    { time: '10:00 am', name: 'Loch Ard Gorge', desc: 'Site of the 1878 Loch Ard shipwreck — two survivors, an extraordinary story. Walk the gorge trails to Thunder Cave and the Razorback. The history is gripping even if you\'re not a maritime buff.', tags: ['History', '45 min'], drive: false, maps: 'Loch+Ard+Gorge+VIC' },
+    { time: '11:00 am', name: 'London Bridge & The Grotto', desc: 'London Bridge famously collapsed in 1990 (two tourists were stranded on the newly formed island). The Grotto is a beautiful sinkhole/archway — best at lower tide. Both are short walks from the car.', tags: ['Geology', '30 min'], drive: false, maps: 'London+Bridge+Port+Campbell+VIC' },
+    { time: '12:00 pm', name: 'Drive inland — Lavers Hill', desc: 'Leave the coast and climb into the high Otways.', tags: [], drive: true, maps: 'Lavers+Hill+VIC' },
+    { time: '1:00 pm', name: 'Otway Fly Treetop Walk', desc: '600 m steel walkway 30 m above the rainforest floor, with a 45 m spiral tower emerging above the canopy. One of the most impressive structures in Victoria. Allow 60–90 min at a relaxed pace.', tags: ['Nature', '75 min', 'Paid entry'], drive: false, maps: 'Otway+Fly+Treetop+Adventures+VIC' },
+    { time: '3:00 pm', name: 'Californian Redwoods, Aire Valley', desc: 'A short detour to a hidden grove of 60 m+ Sequoias planted in 1936. Cathedral-like and completely unlike anywhere else in Victoria. The contrast with the surrounding bush is surreal.', tags: ['Nature', '20 min'], drive: false, maps: 'Californian+Redwoods+Otway+VIC' },
+    { time: '3:45 pm', name: 'Forrest Brewing Company', desc: 'Beers brewed with Otways water, locally sourced food (shiitake mushrooms, pork, berries), relaxed timber interior. A fitting farewell to the forest before the long drive home.', tags: ['45–60 min', 'Dining'], drive: false, maps: 'Forrest+Brewing+Company+Forrest+VIC' },
+    { time: '5:00 pm', name: 'Depart Forrest → Colac → M1', desc: 'North to Colac then onto the Princes Hwy. Fast dual-carriageway all the way home.', tags: [], drive: true, maps: 'Colac+VIC+3250' },
+    { time: '7:30 pm', name: 'Arrive Clayton South', desc: '~2.5 hrs from Forrest depending on Geelong Ring Road traffic. Home with time to decompress.', tags: [], drive: false, maps: 'Clayton+South+VIC+3169' },
+  ]
+};
+
+const tips = [
+  { icon: '⏰', title: 'Start Saturday early', body: 'Depart Armstrong Creek by 8 am. The coastal road is best with fewer cars and the morning light on the ocean is stunning.' },
+  { icon: '⛽', title: 'Fuel strategy', body: 'Fill up in Lorne on Saturday and Colac on Sunday. Petrol is significantly more expensive in tourist hubs like Apollo Bay and Port Campbell.' },
+  { icon: '🌊', title: 'Tides at Gibson Steps', body: 'Check Bureau of Meteorology tide times before descending. High swell can cut off beach access entirely — the clifftop view is still great as a fallback.' },
+  { icon: '🧥', title: 'Layer up for the Otways', body: 'The Southern Ocean coastline can deliver four seasons in one day. Pack a waterproof jacket and closed shoes for rainforest walks, even in summer.' },
+  { icon: '🐨', title: 'Kennett River tip', body: "Park at the Grey River Road junction and walk slowly looking up into the manna gums. Koalas sleep ~20 hrs a day so they're almost always there — just hard to spot." },
+  { icon: '🚗', title: 'Drive East to West', body: 'Travelling Torquay → Port Campbell puts you on the ocean side of the road, making it far easier and safer to pull over at lookouts.' },
+  { icon: '📶', title: 'Mobile coverage', body: 'Coverage drops significantly between Lorne and Apollo Bay, and in the Otways. Download offline maps (Google Maps or Maps.me) before leaving Armstrong Creek.' },
+  { icon: '🏛️', title: 'Cape Otway booking', body: 'The Lightstation charges entry. Check their website ahead of time as hours can vary — it\'s worth building 15 min of buffer into Saturday\'s schedule.' },
+];
+
+const DIRECTIONS = {
+  fri: 'https://www.google.com/maps/dir/Clayton+South+VIC+3169/Eastern+Beach+Reserve+Geelong+VIC/Little+Malop+Street+Geelong+VIC/Armstrong+Creek+VIC+3217',
+  sat: 'https://www.google.com/maps/dir/Armstrong+Creek+VIC+3217/Bells+Beach+Torquay+VIC/Memorial+Arch+Great+Ocean+Road+VIC/Split+Point+Lighthouse+Aireys+Inlet+VIC/Lorne+VIC+3232/Kennett+River+VIC/Apollo+Bay+VIC+3233/Cape+Otway+Lightstation+VIC/Port+Campbell+VIC+3269',
+  sun: 'https://www.google.com/maps/dir/Port+Campbell+VIC+3269/Twelve+Apostles+VIC/Gibson+Steps+VIC/Loch+Ard+Gorge+VIC/London+Bridge+Port+Campbell+VIC/Lavers+Hill+VIC/Otway+Fly+Treetop+Adventures+VIC/Californian+Redwoods+Otway+VIC/Forrest+Brewing+Company+Forrest+VIC/Colac+VIC+3250/Clayton+South+VIC+3169',
+};
+
+const DAY_LABELS = {
+  fri: { label: 'Friday', route: 'Clayton South → Geelong → Armstrong Creek' },
+  sat: { label: 'Saturday', route: 'Armstrong Creek → Coast → Port Campbell' },
+  sun: { label: 'Sunday', route: 'Port Campbell → Apostles → Otways → Home' },
+};
+
+function renderStops(dayKey) {
+  const dayStops = stops[dayKey];
+  const color = DAYS[dayKey].color;
+  const bg = DAYS[dayKey].bg;
+  const el = document.getElementById(`stops-${dayKey}`);
+  el.innerHTML = dayStops.map((s, i) => `
+    <div class="stop">
+      <div class="timeline">
+        <span class="ttime">${s.time}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="dot" style="${s.drive ? 'border-color:#ccc;' : `border-color:${color};`}"></div>
+        ${i < dayStops.length - 1 ? `<div class="line" style="${!s.drive ? `background:${color}22;` : ''}"></div>` : ''}
+      </div>
+      <div class="stop-card${s.drive ? ' drive' : ''}${s.desc ? ' clickable' : ''}" onclick="${s.desc ? `toggleStop(this)` : ''}">
+        <div class="stop-head">
+          <span class="stop-name">${s.name}</span>
+          ${s.desc ? '<span class="expand-icon">▾</span>' : ''}
+        </div>
+        ${s.desc ? `<div class="stop-desc">${s.desc}</div>` : ''}
+        ${s.tags.length ? `<div class="stop-tags">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
+      </div>
+    </div>
+  `).join('') + `
+    <a class="dir-btn" style="margin-top:8px;margin-bottom:1rem;" href="${DIRECTIONS[dayKey]}" target="_blank" rel="noopener">
+      <div class="dir-icon" style="background:${bg};color:${color};">🗺️</div>
+      <div class="dir-info">
+        <strong>Get Directions</strong>
+        <span>Open full ${DAY_LABELS[dayKey].label} route in Google Maps</span>
+      </div>
+      <span class="dir-arrow">↗</span>
+    </a>`;
+}
+
+function renderMap() {
+  const el = document.getElementById('map-list');
+  let html = '';
+  html += '<h3 style="font-size:15px;font-weight:600;margin-top:1.5rem;">Directions by day</h3>';
+  html += '<p style="font-size:13px;color:var(--muted);margin-top:4px;margin-bottom:12px;">Open full route in Google Maps with turn-by-turn directions.</p>';
+  html += '<div class="dir-grid">';
+  ['fri','sat','sun'].forEach(day => {
+    const c = DAYS[day];
+    const d = DAY_LABELS[day];
+    html += `<a class="dir-btn" href="${DIRECTIONS[day]}" target="_blank" rel="noopener">
+      <div class="dir-icon" style="background:${c.bg};color:${c.color};">🗺️</div>
+      <div class="dir-info">
+        <strong>${d.label} — Full Route</strong>
+        <span>${d.route}</span>
+      </div>
+      <span class="dir-arrow">↗</span>
+    </a>`;
+  });
+  html += '</div>';
+  ['fri','sat','sun'].forEach(day => {
+    const c = DAYS[day];
+    const dayLabel = { fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }[day];
+    const dayStops = stops[day].filter(s => !s.drive);
+    html += `<div class="map-day-label" style="color:${c.color};">${dayLabel}</div>`;
+    dayStops.forEach((s, i) => {
+      html += `<a class="map-card" href="https://maps.google.com/?q=${s.maps}" target="_blank" rel="noopener">
+        <div class="map-num" style="background:${c.bg};color:${c.color};">${i+1}</div>
+        <div class="map-info">
+          <strong>${s.name}</strong>
+          <span>${s.time}${s.tags.length ? ' · ' + s.tags[0] : ''}</span>
+        </div>
+        <span class="map-arrow">↗</span>
+      </a>`;
+    });
+  });
+  el.innerHTML = html;
+}
+
+function renderTips() {
+  const el = document.getElementById('tips-grid');
+  el.innerHTML = tips.map(t => `
+    <div class="tip-card">
+      <div class="tip-icon">${t.icon}</div>
+      <div class="tip-title">${t.title}</div>
+      <div class="tip-body">${t.body}</div>
+    </div>
+  `).join('');
+}
+
+function toggleStop(card) {
+  card.classList.toggle('open');
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  event.target.classList.add('active');
+}
+
+renderStops('fri');
+renderStops('sat');
+renderStops('sun');
+renderMap();
+renderTips();
+</script>
+</body>
+</html>
